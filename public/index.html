@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artificial World — Experiment Lab</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ============ LAB SCREEN ============ -->
+  <main id="screen-lab" class="screen">
+    <header class="topbar">
+      <h1>Artificial World</h1>
+      <span class="sub">Experiment Lab · the simulation engine decides everything, the UI only watches</span>
+    </header>
+
+    <section id="lab-columns">
+      <!-- Left: experiments + history -->
+      <div class="lab-left">
+        <div class="panel">
+          <div class="panel-title">Experiments</div>
+          <div id="experiment-list" class="experiment-list"></div>
+          <button id="refresh-experiments" class="btn ghost" type="button">Refresh</button>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Local history</div>
+          <div id="history-list" class="experiment-list"></div>
+        </div>
+      </div>
+
+      <!-- Right: create form -->
+      <div class="lab-right">
+        <form id="create-form" class="panel">
+          <div class="panel-title">New experiment</div>
+
+          <label class="field">
+            <span class="label">Name</span>
+            <input id="create-name" type="text" placeholder="My world" />
+          </label>
+
+          <label class="field">
+            <span class="label">Preset</span>
+            <select id="create-preset">
+              <option value="classic">Classic</option>
+              <option value="tiny">Tiny world</option>
+              <option value="booming">Booming</option>
+              <option value="harsh">Harsh world</option>
+              <option value="dense">Dense city</option>
+              <option value="civilized">Civilized era</option>
+              <option value="mercantile">Mercantile era</option>
+              <option value="scientific">Scientific era</option>
+            </select>
+          </label>
+
+          <div id="schema-form" class="schema-form"></div>
+
+          <label class="field">
+            <span class="label">Random seed</span>
+            <div class="row">
+              <input id="create-seed" type="number" value="12345" />
+              <button id="randomize-seed" class="btn ghost" type="button">Randomize</button>
+            </div>
+          </label>
+
+          <fieldset class="run-until">
+            <legend>Run until</legend>
+            <div class="row">
+              <button class="chip" type="button" data-until="allDead">All dead</button>
+              <button class="chip" type="button" data-until="below10">Population &lt; 10</button>
+              <button class="chip" type="button" data-until="year100">Year 100</button>
+              <button class="chip" type="button" data-until="none">Never</button>
+            </div>
+            <div class="run-until-detail" id="run-until-detail">Never stops automatically.</div>
+          </fieldset>
+
+          <div id="create-errors" class="create-errors"></div>
+          <button id="create-run" class="btn primary" type="submit">Run experiment</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ WORLD SCREEN ============ -->
+  <main id="screen-world" class="screen hidden">
+    <header class="topbar world-topbar">
+      <button id="back-to-lab" class="btn ghost" type="button">← Lab</button>
+      <div class="world-title">
+        <span id="world-name">Experiment</span>
+        <span class="clock" id="clock">Day 0 · Year 0 · 0 ticks/s</span>
+      </div>
+      <div class="world-actions">
+        <button id="btn-view-results" class="btn ghost hidden" type="button">Results</button>
+        <button id="btn-runtime" class="btn ghost" type="button">Live tuning</button>
+        <button id="btn-debug" class="btn ghost" type="button">Debug</button>
+      </div>
+    </header>
+
+    <div class="overlay-bar" id="overlay-bar">
+      <span class="overlay-label">Overlays</span>
+      <button class="chip" type="button" data-overlay="food">Food</button>
+      <button class="chip" type="button" data-overlay="resources">Resources</button>
+      <button class="chip" type="button" data-overlay="groups">Groups</button>
+      <button class="chip" type="button" data-overlay="conflicts">Conflicts</button>
+      <button class="chip" type="button" data-overlay="weather">Weather</button>
+      <button class="chip" type="button" data-overlay="disasters">Disasters</button>
+      <button class="chip" type="button" data-overlay="drought">Drought</button>
+      <button class="chip" type="button" data-overlay="polities">Polities</button>
+      <button class="chip" type="button" data-overlay="civilizations">Civilizations</button>
+      <button class="chip" type="button" data-overlay="wars">Wars</button>
+      <button class="chip" type="button" data-overlay="infrastructure">Infrastructure</button>
+      <button class="chip" type="button" data-overlay="cultures">Cultures</button>
+    </div>
+
+    <div class="world-layout">
+      <canvas id="world-canvas"></canvas>
+
+      <aside class="side-panel">
+        <div class="stats" id="stats-panel"></div>
+        <div class="events">
+          <div class="panel-title">Event feed</div>
+          <div id="event-feed"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="controls">
+      <button id="btn-play" class="btn primary" type="button">Play</button>
+      <button id="btn-step" class="btn" type="button">Step</button>
+      <button id="btn-restart" class="btn" type="button">Restart</button>
+      <span class="speed-row" id="speed-row">
+        <span class="label">Speed</span>
+      </span>
+      <span class="status" id="world-status">paused</span>
+    </footer>
+  </main>
+
+  <!-- Inspector -->
+  <aside id="inspector" class="inspector hidden"></aside>
+
+  <!-- Results modal -->
+  <div id="results-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="panel-title">Experiment results</div>
+      <div id="results-content"></div>
+      <div class="modal-actions">
+        <button id="close-results" class="btn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Runtime tuning modal -->
+  <div id="runtime-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="panel-title">Live tuning (engine decides what may change)</div>
+      <div id="runtime-content"></div>
+      <div class="modal-actions">
+        <button id="close-runtime" class="btn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debug overlay -->
+  <div id="debug-overlay" class="debug-overlay hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
